@@ -1,0 +1,41 @@
+# Keil MDK build outputs / objects
+Output/
+Objects/
+Listings/
+*.o
+*.d
+*.crf
+*.axf
+*.bin
+*.hex
+*.lnp
+*.map
+*.htm
+*.lst
+*.dep
+*.iex
+*.sct.bak
+*.bak
+*.build_log.htm
+*.uvguix.*
+*.uvguix
+
+# IDE / editor files
+.vscode/
+.idea/
+*.code-workspace
+*.ewt
+
+# Keil / VS Code / agent temporary backups
+.codex_*/
+.codex_backup*/
+.backup_*/
+*.orig
+*.rej
+
+# Waveform / sampling exports
+exports/
+
+# Historical archive copies, Keil device packs and hardware CAD/3D models
+# (kept out of the firmware repository to avoid large binaries)
+Mini/

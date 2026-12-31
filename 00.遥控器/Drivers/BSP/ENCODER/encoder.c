@@ -2,33 +2,33 @@
 #include "usart.h"
 
 /**
- * @file ±àÂëÆ÷Òý½Å
- * ÓÒ±àÂëÆ÷: PB6 TIM4_CH1 / PB7 TIM4_CH2, °´¼üÎÞ¹¦ÄÜ
- * ×ó±àÂëÆ÷: PA6 TIM3_CH1 / PA7 TIM3_CH2, °´¼üPA4(°´ÏÂLÇåÁã)
+ * @file ç¼–ç å™¨å¼•è„š
+ * å³ç¼–ç å™¨: PB6 TIM4_CH1 / PB7 TIM4_CH2, æŒ‰é”®æ— åŠŸèƒ½
+ * å·¦ç¼–ç å™¨: PA6 TIM3_CH1 / PA7 TIM3_CH2, æŒ‰é”®PA4(æŒ‰ä¸‹Læ¸…é›¶)
  *
- * ×óL: ·¶Î§-100~100, ¿ª»úÎª0, Õý×ªÔö´ó/·´×ª¼õÐ¡, µ½¡À100±¥ºÍ
- * ÓÒR: ·¶Î§0~100»·ÐÎ, Ë³Ê±ÕëÔö´ó, ÄæÊ±Õë´Ó0»ØÈÆµ½100ÔÙ¼õÐ¡
- * Á½±ß¶¼ÊÇ: Ðý×ªENC_TURNS_FULLÈ¦µ½´ï×î´óÖµ
+ * å·¦L: èŒƒå›´-100~100, å¼€æœºä¸º0, æ­£è½¬å¢žå¤§/åè½¬å‡å°, åˆ°Â±100é¥±å’Œ
+ * å³R: èŒƒå›´0~100çŽ¯å½¢, é¡ºæ—¶é’ˆå¢žå¤§, é€†æ—¶é’ˆä»Ž0å›žç»•åˆ°100å†å‡å°
+ * ä¸¤è¾¹éƒ½æ˜¯: æ—‹è½¬ENC_TURNS_FULLåœˆåˆ°è¾¾æœ€å¤§å€¼
  */
 
-/* ================== ÁéÃô¶Èµ÷½Ú(°´Êµ¼Ê±àÂëÆ÷ÐÞ¸Ä) ================== */
-#define ENC_COUNTS_PER_DET   4     /* Ã¿¸ñ¿Ì¶ÈµÄ¼ÆÊýÁ¿(ËÄ±¶ÆµÍ¨³£Îª4) */
-#define ENC_DET_PER_TURN     15   /* Ã¿È¦¸ñÊý: EC11³£¼û15/20/30, ×ªÒ»È¦¿´ÊýÖµ±ä»¯Ô¼33¼´ÕýÈ· */
-#define ENC_TURNS_FULL       1     /* ×ª¼¸È¦µ½ÂúÁ¿³Ì */
+/* ================== çµæ•åº¦è°ƒèŠ‚(æŒ‰å®žé™…ç¼–ç å™¨ä¿®æ”¹) ================== */
+#define ENC_COUNTS_PER_DET   4     /* æ¯æ ¼åˆ»åº¦çš„è®¡æ•°é‡(å››å€é¢‘é€šå¸¸ä¸º4) */
+#define ENC_DET_PER_TURN     15   /* æ¯åœˆæ ¼æ•°: EC11å¸¸è§15/20/30, è½¬ä¸€åœˆçœ‹æ•°å€¼å˜åŒ–çº¦33å³æ­£ç¡® */
+#define ENC_TURNS_FULL       1     /* è½¬å‡ åœˆåˆ°æ»¡é‡ç¨‹ */
 
-#define ENC_DET_FULL   (ENC_DET_PER_TURN * ENC_TURNS_FULL)   /* ÂúÁ¿³Ì×Ü¸ñÊý(Ä¬ÈÏ60¸ñ=3È¦) */
-#define ENC_VAL_DEN    (ENC_DET_FULL - 1)                    /* Ó³Éä·ÖÄ¸: ÈÃ×îºóÒ»¸ñÇ¡ºÃµ½100 */
+#define ENC_DET_FULL   (ENC_DET_PER_TURN * ENC_TURNS_FULL)   /* æ»¡é‡ç¨‹æ€»æ ¼æ•°(é»˜è®¤60æ ¼=3åœˆ) */
+#define ENC_VAL_DEN    (ENC_DET_FULL - 1)                    /* æ˜ å°„åˆ†æ¯: è®©æœ€åŽä¸€æ ¼æ°å¥½åˆ°100 */
 /* ================================================================== */
 
 TIM_HandleTypeDef motor1_encoder = {0};
 TIM_HandleTypeDef motor2_encoder = {0};
 
-static int32_t enc_l_res = 0;           /* ×ó±àÂëÆ÷¼ÆÊý²Ð²î(<Ò»¸ñ) */
-static int32_t enc_l_det = 0;           /* ×ó±àÂëÆ÷ÀÛ¼Æ¸ñÊý */
-static int32_t enc_r_res = 0;           /* ÓÒ±àÂëÆ÷¼ÆÊý²Ð²î */
-static int32_t enc_r_det = 0;           /* ÓÒ±àÂëÆ÷ÀÛ¼Æ¸ñÊý */
+static int32_t enc_l_res = 0;           /* å·¦ç¼–ç å™¨è®¡æ•°æ®‹å·®(<ä¸€æ ¼) */
+static int32_t enc_l_det = 0;           /* å·¦ç¼–ç å™¨ç´¯è®¡æ ¼æ•° */
+static int32_t enc_r_res = 0;           /* å³ç¼–ç å™¨è®¡æ•°æ®‹å·® */
+static int32_t enc_r_det = 0;           /* å³ç¼–ç å™¨ç´¯è®¡æ ¼æ•° */
 
-/* ×ó±àÂëÆ÷°´¼ü(PA4)Ïû¶¶×´Ì¬ */
+/* å·¦ç¼–ç å™¨æŒ‰é”®(PA4)æ¶ˆæŠ–çŠ¶æ€ */
 static uint8_t  enc_key_prev = 1;
 static uint32_t enc_key_tick = 0;
 
@@ -37,21 +37,21 @@ void encoder_init(void)
     TIM_Encoder_InitTypeDef config = {0};
     GPIO_InitTypeDef key_gpio = {0};
 
-    // µç»ú1±àÂëÆ÷£¨TIM4£©ÅäÖÃ£º·¶Î§0-127
+    // ç”µæœº1ç¼–ç å™¨ï¼ˆTIM4ï¼‰é…ç½®ï¼šèŒƒå›´0-127
     motor1_encoder.Instance = TIM4;
     motor1_encoder.Init.Period = 127;
     motor1_encoder.Init.Prescaler = 0;
     motor1_encoder.Init.CounterMode = TIM_COUNTERMODE_UP;
     motor1_encoder.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
 
-    // µç»ú2±àÂëÆ÷£¨TIM3£©ÅäÖÃ£º·¶Î§0-127
+    // ç”µæœº2ç¼–ç å™¨ï¼ˆTIM3ï¼‰é…ç½®ï¼šèŒƒå›´0-127
     motor2_encoder.Instance = TIM3;
     motor2_encoder.Init.Period = 127;
     motor2_encoder.Init.Prescaler = 0;
     motor2_encoder.Init.CounterMode = TIM_COUNTERMODE_UP;
     motor2_encoder.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
 
-    // ±àÂëÆ÷Ä£Ê½ÅäÖÃ£¨TI1+TI2Ë«ÑØ¼ÆÊý£©
+    // ç¼–ç å™¨æ¨¡å¼é…ç½®ï¼ˆTI1+TI2åŒæ²¿è®¡æ•°ï¼‰
     config.EncoderMode = TIM_ENCODERMODE_TI12;
     config.IC1Polarity = TIM_ICPOLARITY_RISING;
     config.IC1Selection = TIM_ICSELECTION_DIRECTTI;
@@ -63,13 +63,13 @@ void encoder_init(void)
     config.IC2Prescaler = TIM_ICPSC_DIV1;
     config.IC2Filter = 0xF;
 
-    // ³õÊ¼»¯²¢Æô¶¯±àÂëÆ÷
+    // åˆå§‹åŒ–å¹¶å¯åŠ¨ç¼–ç å™¨
     HAL_TIM_Encoder_Init(&motor1_encoder, &config);
     HAL_TIM_Encoder_Init(&motor2_encoder, &config);
     HAL_TIM_Encoder_Start(&motor1_encoder, TIM_CHANNEL_ALL);
     HAL_TIM_Encoder_Start(&motor2_encoder, TIM_CHANNEL_ALL);
 
-    // ×ó±àÂëÆ÷°´¼üPA4: ÉÏÀ­ÊäÈë(°´ÏÂ=µÍ)
+    // å·¦ç¼–ç å™¨æŒ‰é”®PA4: ä¸Šæ‹‰è¾“å…¥(æŒ‰ä¸‹=ä½Ž)
     __HAL_RCC_GPIOA_CLK_ENABLE();
     key_gpio.Pin = GPIO_PIN_4;
     key_gpio.Mode = GPIO_MODE_INPUT;
@@ -77,8 +77,8 @@ void encoder_init(void)
     key_gpio.Speed = GPIO_SPEED_FREQ_HIGH;
     HAL_GPIO_Init(GPIOA, &key_gpio);
 
-    // °´¼ü1(PC13, ÕýÏÒ±äËÙÐ¡ÍÓÂÝ¿ª¹Ø): ÉÏÀ­ÊäÈë(°´ÏÂ=µÍ)
-    // ×¢Òâ: key_init()ÔÚ¹¤³ÌÖÐ´ÓÎ´±»µ÷ÓÃ, ¹Ê´Ë´¦µ¥¶ÀÅäÖÃPC13
+    // æŒ‰é”®1(PC13, æ­£å¼¦å˜é€Ÿå°é™€èžºå¼€å…³): ä¸Šæ‹‰è¾“å…¥(æŒ‰ä¸‹=ä½Ž)
+    // æ³¨æ„: key_init()åœ¨å·¥ç¨‹ä¸­ä»Žæœªè¢«è°ƒç”¨, æ•…æ­¤å¤„å•ç‹¬é…ç½®PC13
     __HAL_RCC_GPIOC_CLK_ENABLE();
     key_gpio.Pin = GPIO_PIN_13;
     key_gpio.Mode = GPIO_MODE_INPUT;
@@ -116,8 +116,8 @@ void HAL_TIM_Encoder_MspInit(TIM_HandleTypeDef *htim)
 }
 
 /**
- * @brief  ÓÒ±àÂëÆ÷(PB6/PB7 TIM4): 0~100»·ÐÎ¼ÆÊý, ENC_TURNS_FULLÈ¦»ØÈÆÒ»È¦
- * @note   ¿ª»úÎª0, Ë³Ê±ÕëÔö´ó, ÄæÊ±Õë´Ó0»ØÈÆµ½100ÔÙ¼õÐ¡
+ * @brief  å³ç¼–ç å™¨(PB6/PB7 TIM4): 0~100çŽ¯å½¢è®¡æ•°, ENC_TURNS_FULLåœˆå›žç»•ä¸€åœˆ
+ * @note   å¼€æœºä¸º0, é¡ºæ—¶é’ˆå¢žå¤§, é€†æ—¶é’ˆä»Ž0å›žç»•åˆ°100å†å‡å°
  */
 int16_t encoder_r(void)
 {
@@ -125,28 +125,28 @@ int16_t encoder_r(void)
     uint8_t curr_cnt = (uint8_t)__HAL_TIM_GET_COUNTER(&motor1_encoder);
     int16_t diff = (int16_t)curr_cnt - (int16_t)prev_cnt;
 
-    // ÐÞÕý¼ÆÊýÆ÷Òç³ö/ÏÂÒçµ¼ÖÂµÄ²îÖµ´íÎó(¼ÆÊýÆ÷·¶Î§0~127, Ä£128)
+    // ä¿®æ­£è®¡æ•°å™¨æº¢å‡º/ä¸‹æº¢å¯¼è‡´çš„å·®å€¼é”™è¯¯(è®¡æ•°å™¨èŒƒå›´0~127, æ¨¡128)
     if (diff > 64) diff -= 128;
     else if (diff < -64) diff += 128;
 
-    // ¡¾·½Ïò±ê¶¨¡¿ÑØÓÃÔ­±ê¶¨(È¡·´); ÈôÊµ²âË³Ê±ÕëÎª¼õ, ×¢ÊÍµô±¾ÐÐ
+    // ã€æ–¹å‘æ ‡å®šã€‘æ²¿ç”¨åŽŸæ ‡å®š(å–å); è‹¥å®žæµ‹é¡ºæ—¶é’ˆä¸ºå‡, æ³¨é‡ŠæŽ‰æœ¬è¡Œ
     diff = -diff;
 
-    /* ¼ÆÊý->¸ñÊý(±£Áô²Ð²î, ²»¶ª²½) */
+    /* è®¡æ•°->æ ¼æ•°(ä¿ç•™æ®‹å·®, ä¸ä¸¢æ­¥) */
     enc_r_res += diff;
     enc_r_det += enc_r_res / ENC_COUNTS_PER_DET;
     enc_r_res %= ENC_COUNTS_PER_DET;
     prev_cnt = curr_cnt;
 
-    /* ¸ñÊý»·ÐÎÓ³Éä0~100: ENC_DET_FULL¸ñ(3È¦)Ç¡ºÃ»ØÈÆ */
+    /* æ ¼æ•°çŽ¯å½¢æ˜ å°„0~100: ENC_DET_FULLæ ¼(3åœˆ)æ°å¥½å›žç»• */
     int32_t det_mod = ((enc_r_det % ENC_DET_FULL) + ENC_DET_FULL) % ENC_DET_FULL;
     int32_t v = det_mod * 100 / ENC_VAL_DEN;
     return (int16_t)v;
 }
 
 /**
- * @brief  ×ó±àÂëÆ÷(PA6/PA7 TIM3): -100~100´ø·ûºÅÖµ, ENC_TURNS_FULLÈ¦µ½Âú
- * @note   ¿ª»úÎª0, Õý×ªÔö´ó(Õý=Ð¡ÍÓÂÝÕý×ª), ·´×ª¼õÐ¡, ¡À100±¥ºÍ
+ * @brief  å·¦ç¼–ç å™¨(PA6/PA7 TIM3): -100~100å¸¦ç¬¦å·å€¼, æ¯è½¬1æ ¼å¢žå‡1
+ * @note   å¼€æœºä¸º0, æ­£è½¬+1(æ­£=å°é™€èžºæ­£è½¬), åè½¬-1, Â±100é¥±å’Œ(é¥±å’ŒåŽåè½¬ç«‹å³å›žè½)
  */
 int16_t encoder_l(void)
 {
@@ -154,48 +154,47 @@ int16_t encoder_l(void)
     uint8_t curr_cnt = (uint8_t)__HAL_TIM_GET_COUNTER(&motor2_encoder);
     int16_t diff = (int16_t)curr_cnt - (int16_t)prev_cnt;
 
-    // ÐÞÕý¼ÆÊýÆ÷Òç³ö/ÏÂÒçµ¼ÖÂµÄ²îÖµ´íÎó(¼ÆÊýÆ÷·¶Î§0~127, Ä£128)
+    // ä¿®æ­£è®¡æ•°å™¨æº¢å‡º/ä¸‹æº¢å¯¼è‡´çš„å·®å€¼é”™è¯¯(è®¡æ•°å™¨èŒƒå›´0~127, æ¨¡128)
     if (diff > 64) diff -= 128;
     else if (diff < -64) diff += 128;
 
-    // ¡¾·½Ïò±ê¶¨¡¿ÑØÓÃÔ­±ê¶¨(²»È¡·´); ÈôÊµ²âÕý¸ºÏà·´, ´ò¿ª±¾ÐÐ×¢ÊÍ
+    // ã€æ–¹å‘æ ‡å®šã€‘æ²¿ç”¨åŽŸæ ‡å®š(ä¸å–å); è‹¥å®žæµ‹æ­£è´Ÿç›¸å, æ‰“å¼€æœ¬è¡Œæ³¨é‡Š
     // diff = -diff;
 
-    /* ¼ÆÊý->¸ñÊý(±£Áô²Ð²î, ²»¶ª²½) */
+    /* è®¡æ•°->æ ¼æ•°(ä¿ç•™æ®‹å·®, ä¸ä¸¢æ­¥): æ¯è½¬1æ ¼Lå€¼å¢žå‡1 */
     enc_l_res += diff;
     enc_l_det += enc_l_res / ENC_COUNTS_PER_DET;
     enc_l_res %= ENC_COUNTS_PER_DET;
     prev_cnt = curr_cnt;
 
-    /* ¸ñÊýÓ³Éä-100~100, ¡À100±¥ºÍ(³¬¹ý3È¦Í£×¡, ·´×ªÁ¢¼´»ØÂä) */
-    int32_t v = enc_l_det * 100 / ENC_VAL_DEN;
-    if (v >  100) v =  100;
-    if (v < -100) v = -100;
-    return (int16_t)v;
+    /* ç›´æŽ¥é™å¹…åœ¨-100~100, é¿å…è¶…ç¨‹ç´¯è®¡å¯¼è‡´åè½¬å»¶è¿Ÿ */
+    if (enc_l_det >  100) enc_l_det =  100;
+    if (enc_l_det < -100) enc_l_det = -100;
+    return (int16_t)enc_l_det;
 }
 
 /**
- * @brief  ×ó±àÂëÆ÷°´¼üÉ¨Ãè(PA4, Êý¾ÝÈÎÎñÃ¿2msµ÷ÓÃ)
- * @note   °´ÏÂ(ÏÂ½µÑØ)ÇÒ¾àÉÏ´ÎÓÐÐ§°´ÏÂ³¬¹ý200ms -> LÇåÁã
+ * @brief  å·¦ç¼–ç å™¨æŒ‰é”®æ‰«æ(PA4, æ•°æ®ä»»åŠ¡æ¯2msè°ƒç”¨)
+ * @note   æŒ‰ä¸‹(ä¸‹é™æ²¿)ä¸”è·ä¸Šæ¬¡æœ‰æ•ˆæŒ‰ä¸‹è¶…è¿‡200ms -> Læ¸…é›¶
  */
 void encoder_key_scan(void)
 {
     uint8_t cur = (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4) == GPIO_PIN_RESET) ? 0 : 1;
 
-    if(enc_key_prev == 1 && cur == 0)               /* °´ÏÂÑØ */
+    if(enc_key_prev == 1 && cur == 0)               /* æŒ‰ä¸‹æ²¿ */
     {
-        if(HAL_GetTick() - enc_key_tick > 200)      /* 200msÏû¶¶Ëø¶¨ */
+        if(HAL_GetTick() - enc_key_tick > 200)      /* 200msæ¶ˆæŠ–é”å®š */
         {
             enc_key_tick = HAL_GetTick();
             enc_l_res = 0;
-            enc_l_det = 0;                          /* °´ÏÂ×ó±àÂëÆ÷°´¼ü: LÇåÁã */
+            enc_l_det = 0;                          /* æŒ‰ä¸‹å·¦ç¼–ç å™¨æŒ‰é”®: Læ¸…é›¶ */
         }
     }
     enc_key_prev = cur;
 }
 
 /**
- * @brief  ×ó±àÂëÆ÷ÖµÇåÁã(Ò²¿ÉÍâ²¿µ÷ÓÃ)
+ * @brief  å·¦ç¼–ç å™¨å€¼æ¸…é›¶(ä¹Ÿå¯å¤–éƒ¨è°ƒç”¨)
  */
 void encoder_l_reset(void)
 {
